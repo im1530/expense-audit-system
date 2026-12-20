@@ -25,6 +25,9 @@
             <el-button v-if="expense.status === 'pending'" type="primary" plain :loading="investigating" @click="onInvestigate">
               AI 补充核查
             </el-button>
+            <el-button type="primary" plain :loading="exportingEvidence" @click="onExportEvidence">
+              导出审核证据
+            </el-button>
             <el-button v-if="canApproveNow" type="primary" @click="router.push('/approvals')">去审批</el-button>
           </div>
         </div>
@@ -321,7 +324,7 @@ import {
   submitExpense,
   uploadInvoice,
 } from '@/api/expense'
-import { getReview, triggerReview } from '@/api/agent'
+import { getEvidencePack, getReview, triggerReview } from '@/api/agent'
 import { useUserStore } from '@/stores/user'
 import {
   APPROVAL_STATUS,
@@ -344,6 +347,7 @@ const expense = ref<any>({})
 const review = ref<any>(null)
 const investigation = ref<any>(null)
 const investigating = ref(false)
+const exportingEvidence = ref(false)
 const history = ref<any[]>([])
 const reviewing = ref(false)
 const categoryNames = ref<Record<number, string>>({})
@@ -556,6 +560,32 @@ async function onInvestigate() {
 }
 
 /**
+ * 导出审核证据包（Markdown）
+ */
+async function onExportEvidence() {
+  exportingEvidence.value = true
+  try {
+    const response: any = await getEvidencePack(expenseId, 'md')
+    const blob = new Blob([response.data], { type: 'text/markdown;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `审核证据包-${expense.value.expense_no || expenseId}.md`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+    ElMessage.success('审核证据包已导出')
+  } catch (error) {
+    // 统一错误提示由请求拦截器处理
+  } finally {
+    exportingEvidence.value = false
+  }
+}
+
+/**
+ * 重新触发 AI 预审（手动/忽略缓存）
+ */
 async function onTriggerReview() {
   reviewing.value = true
   try {

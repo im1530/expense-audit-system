@@ -24,3 +24,16 @@ export function getReview(expenseId: number) {
 export function getTrace(expenseId: number) {
   return request.get(`/agent/review/${expenseId}/trace`)
 }
+
+/**
+ * 导出审核证据包（规则命中、AI 结论、引用、工作流、审批、结算等）
+ * @param expenseId 报销单ID
+ * @param format 导出格式：md 或 json
+ */
+export function getEvidencePack(expenseId: number, format: 'md' | 'json' = 'md') {
+  return request.get(`/agent/review/${expenseId}/evidence-pack`, {
+    params: { format },
+    responseType: 'blob',
+    rawResponse: true,
+  } as any)
+}

@@ -1,6 +1,6 @@
 # 前端（Vue 3 + Element Plus + Pinia + Vite）
 
-AI Agent 财务报销审核系统的管理端界面，对接 `backend/` 提供的 79 个 REST 操作。
+AI Agent 财务报销审核系统的管理端界面，对接 `backend/` 提供的 81 个 REST 操作。
 
 ## 技术栈
 
@@ -28,7 +28,7 @@ frontend/
     │   ├── auth.ts         # 登录/当前用户/改密/AI 授权
     │   ├── expense.ts      # 报销单 CRUD、状态流转、明细、发票
     │   ├── approval.ts     # 待办/已办/审批执行
-    │   ├── agent.ts        # AI 预审触发/结果/工作流轨迹
+    │   ├── agent.ts        # AI 预审触发/结果/工作流轨迹/审核证据包导出
     │   └── report.ts       # 报表总览/按月/按部门/按类别/导出
     ├── layouts/
     │   └── MainLayout.vue  # 侧边栏 + 顶栏 + 强制改密弹窗
@@ -43,7 +43,7 @@ frontend/
         ├── Dashboard.vue       # 工作台（统计卡片 + 最近单据 + AI 授权）
         ├── ExpenseList.vue     # 我的报销（筛选/分页/提交/撤回/撤销）
         ├── ExpenseSubmit.vue   # 新建报销（多明细表单）
-        ├── ExpenseDetail.vue   # 详情（明细/发票/AI 结论/审批轨迹/支付）
+        ├── ExpenseDetail.vue   # 详情（明细/发票/AI 结论/审批轨迹/支付/审核证据导出）
         ├── ApprovalCenter.vue  # 审批中心（待办/已办 + 通过/驳回）
         ├── Reports.vue         # 统计报表（总览/按月/部门/类别）
         ├── TraceView.vue       # AI 工作流轨迹（节点耗时、token、引用、凭证）

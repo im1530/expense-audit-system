@@ -1,7 +1,7 @@
 # 后端（FastAPI + SQLAlchemy + MySQL + Chroma + LangGraph + Celery）
 
 AI Agent 财务报销审核系统的服务端：报销单全生命周期、逐级审批、规则引擎、制度 RAG、
-凭证识别、LangGraph 预审工作流、审计与降级。**79 个 REST 接口，507 个离线单测。**
+凭证识别、LangGraph 预审工作流、审计与降级。**81 个 REST 接口，512 个离线单测。**
 
 ## 五分钟跑起来
 
@@ -45,7 +45,7 @@ backend/
 │   │       ├── approval.py      # 审批执行、我的待办、我的已办、审批状态字典
 │   │       ├── attachment.py    # 发票上传、列表、签名下载、凭证识别、软删
 │   │       ├── report.py        # 总览/按月/按部门/按类别统计 + xlsx 导出
-│   │       ├── agent.py         # AI 预审触发/查询/工作流轨迹
+│   │       ├── agent.py         # AI 预审触发/查询/工作流轨迹/审核证据包
 │   │       ├── department.py    # 启用部门下拉（公开接口）
 │   │       ├── user.py          # 人员下拉 + 角色字典（仅 admin）
 │   │       ├── admin_user.py    # 管理端用户：分页/建号/详情/修改/重置密码
@@ -114,6 +114,7 @@ backend/
 │   │   ├── privacy_service.py   # AI 影像授权判断（版本变化需重新授权）
 │   │   ├── agent_service.py     # AI 核查记录落库、超时/配置/失败处理
 │   │   ├── workflow_trace_service.py # 组装 run/steps/引用/凭证结论
+│   │   ├── evidence_service.py  # 审核证据包：多表汇总 + Markdown/JSON 渲染
 │   │   └── workflow_recovery_service.py # 僵尸 run 收尾为 failed（不自动重跑）
 │   │
 │   ├── agents/                  # LLM Agent（只产出结论，不写库）
@@ -200,6 +201,7 @@ backend/
 │   ├── test_ai_review_service.py# 幂等/缓存/领取/回写/降级/限额/僵尸任务
 │   ├── test_agent_api.py        # 触发与查询权限、202/200/409/404
 │   ├── test_workflow_trace_api.py # 轨迹接口：节点顺序/决策/token/权限
+│   ├── test_evidence_pack.py    # 证据包：规则/审批/结算汇总、Markdown/JSON、权限、raw_response 排除
 │   ├── test_rate_limit.py       # 滑动窗口、429 结构、按 IP/用户计数、开关
 │   ├── test_review_queue.py     # Celery 投递/失败回退/自动触发
 │   ├── test_policy_loader.py    # 制度解析、编号唯一、版本一致、元数据校验
@@ -277,7 +279,7 @@ backend/
 ## 测试
 
 ```bash
-..\.venv\Scripts\python.exe -m unittest discover -s tests          # 全部（当前 507 个）
+..\.venv\Scripts\python.exe -m unittest discover -s tests          # 全部（当前 512 个）
 ..\.venv\Scripts\python.exe -m unittest tests.test_rule_engine -v  # 单个文件
 ```
 

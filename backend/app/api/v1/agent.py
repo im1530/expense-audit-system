@@ -12,9 +12,10 @@ AI 预审路由（挂载前缀 /api/v1/agent）
         - 后台任务只负责执行，接口不在请求线程里调 LLM；
         - 真正的权限/状态校验在 service 层还会再做一次，避免并发窗口。
 """
+import json
 import logging
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -27,6 +28,7 @@ from app.services.ai_review_service import (
     create_review,
     get_latest_review,
 )
+from app.services.evidence_service import build_evidence_pack, render_markdown
 from app.services.review_queue import dispatch_review
 from app.services.workflow_trace_service import build_workflow_trace
 
@@ -317,3 +319,49 @@ def get_review_trace(
         raise HTTPException(status_code=404, detail="该报销单尚无 AI 预审工作流记录")
 
     return trace
+
+
+
+# 一键导出审核证据包（只读；Markdown/JSON 两种格式）
+@router.get(
+    "/review/{expense_id}/evidence-pack",       # 路径：/api/v1/agent/review/{expense_id}/evidence-pack
+    tags=["AI预审"],                             # 文档分组
+    summary="导出报销单审核证据包（Markdown/JSON）",
+)
+def export_evidence_pack(
+    expense_id: int,
+    file_format: str = Query("md", alias="format", pattern="^(md|json)$"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    把一张报销单的规则命中、AI 结论、制度引用、工作流节点、ReAct 核查、
+    审批记录、结算流水和凭证识别结论，导出为一份可归档的证据包。
+
+    权限与 AI 预审轨迹一致：本人 / 有审批资格的人 / view_all。
+    只读，不触发模型、不修改任何状态；不导出 raw_response 与票据原图。
+    """
+    expense = db.query(Expense).filter(Expense.id == expense_id).first()
+    if expense is None:
+        raise HTTPException(status_code=404, detail="报销单不存在")
+    if not _can_read(db, current_user, expense):
+        raise HTTPException(status_code=403, detail="无权导出该报销单的审核证据包")
+
+    pack = build_evidence_pack(db, expense, generated_by=current_user)
+    if file_format == "json":
+        content = json.dumps(pack, ensure_ascii=False, indent=2)
+        media_type = "application/json; charset=utf-8"
+    else:
+        content = render_markdown(pack)
+        media_type = "text/markdown; charset=utf-8"
+
+    filename = f"evidence-{expense.expense_no}.{file_format}"
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Evidence-Pack-Version": pack["evidence_pack_version"],
+            "X-Content-Type-Options": "nosniff",
+        },
+    )

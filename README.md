@@ -5,11 +5,12 @@
 一个**可运行**的报销审核平台：Vue 3 前端 + FastAPI 后端，核心是把「制度条款」变成可检索、可引用的依据，把「规则」变成确定性结论，再让 LLM 补充规则覆盖不到的疑点。
 **AI 只出建议、人工做决定；AI 失败自动降级为规则结论，绝不阻断审批。**
 
-- 后端 80 个 REST 接口 · 507 个离线单测
+- 后端 81 个 REST 接口 · 512 个离线单测
 - 前端 13 个页面（含 4 个管理端）· 30 个单测
 - 制度检索核心条款覆盖 82.4% → **100%**（96 条评测案例中 68 条要求引用，离线可复现）
 - 96 条标注集（剔除 4 条 `ai_fallback` 模拟降级场景）：决策一致率 100%、风险等级 100%、高危漏放 0
 - 两阶段结算：财务登记 → 提交人确认领取，站内通知，制度 v1.3
+- 审核证据包：一键导出规则命中、AI 引用、工作流、审批/结算与凭证结论（Markdown/JSON）
 
 > 评测口径：上述 100% 是剔除 4 条 `ai_fallback` 后的结果，原始全量是 100 条；`real_self_v1` 仅 10 笔，只证明链路通，不作为效果结论；评测使用案例自带的 `context`，不是从业务库实时构造，和真实链路存在偏差。
 
@@ -113,11 +114,24 @@ docker compose up --build
 
 需要 `DEEPSEEK_API_KEY`；未配置时接口返回 503，不影响原审批和规则兜底。
 
+## 审核证据包（Beta 冲刺新增）
+
+详情页的「导出审核证据」把一张单据的审核链路收成一份可归档文件：
+
+- 入口：`GET /api/v1/agent/review/{expense_id}/evidence-pack?format=md|json`；
+- 前端按钮：报销详情页「导出审核证据」，下载 Markdown；需要 JSON 时直接调接口；
+- 内容：单据摘要、费用明细、规则命中快照、最新 AI 结论与制度引用、工作流节点/耗时/token、ReAct 核查报告与工具轨迹、审批记录、结算流水、凭证识别结论；
+- 权限：与 AI 预审轨迹一致，本人 / 有审批资格的人 / `view_all`；无权限 403，单据不存在 404；
+- 边界：只读、不触发模型、不修改状态；按数据最小化原则**不导出** `raw_response`、票据原图、手机号/邮箱；证据包不是法定原始凭证；
+- 测试：`backend/tests/test_evidence_pack.py` 5 个用例，覆盖汇总内容、Markdown/JSON、`raw_response` 排除、权限与 404。
+
+![审核证据包](docs/images/evidence-pack.png)
+
 ## 测试与评测
 
 ```bash
 cd backend
-.venv/Scripts/python.exe -m unittest discover -s tests          # 507 个，离线
+.venv/Scripts/python.exe -m unittest discover -s tests          # 512 个，离线
 cd ../frontend && npm test                                      # 30 个，jsdom
 ```
 
@@ -160,6 +174,7 @@ expense-audit-system/
 | [`frontend/README.md`](frontend/README.md) | 前端目录、与后端的约定（登录表单、金额字符串、角色菜单） |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | 部署步骤、内网自签 HTTPS、最小权限账号、常见坑 |
 | [`docs/GO_LIVE_CHECKLIST.md`](docs/GO_LIVE_CHECKLIST.md) | 上线前逐项检查（P0/P1）与已知边界 |
+| [`docs/EVIDENCE_PACK.md`](docs/EVIDENCE_PACK.md) | Beta 新增：审核证据包接口、权限、内容与边界 |
 | [`docs/CITATION_RECALL_PLAN.md`](docs/CITATION_RECALL_PLAN.md) | 引用漏引的定位过程与收口方案 |
 | [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) | 并发压测脚本用法、p95/错误率口径与已知边界 |
 | [`docs/policies/expense_policy_v1_3.md`](docs/policies/expense_policy_v1_3.md) | 制度原文（v1.3，33 条；v1.2 保留在 `expense_policy_v1.md` 仅用于 blind_v2 冻结复现） |
